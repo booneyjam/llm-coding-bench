@@ -1,0 +1,26 @@
+[
+  {
+    "id": "async-rate-limiter",
+    "category": "Concurrency",
+    "prompt": "Write a Python class `TokenBucketRateLimiter` using `asyncio` with `__init__(self, rate: float, capacity: int)` and `async def acquire(self) -> None`. It must be safe under concurrent `asyncio.gather` calls without overshooting capacity or starving callers. Return ONLY valid Python code, no markdown fences.",
+    "test_code": "import asyncio, time\nfrom solution import TokenBucketRateLimiter\n\ndef test_burst_and_throttle():\n    async def run():\n        limiter = TokenBucketRateLimiter(rate=10.0, capacity=3)\n        start = time.monotonic()\n        await asyncio.gather(*(limiter.acquire() for _ in range(5)))\n        elapsed = time.monotonic() - start\n        assert 0.15 <= elapsed <= 0.45, f'Unexpected elapsed: {elapsed}'\n    asyncio.run(run())\n"
+  },
+  {
+    "id": "semver-sort-prerelease",
+    "category": "Edge-Case Parsing",
+    "prompt": "Write a Python function `sort_semver(versions: list[str]) -> list[str]` that sorts Semantic Versioning 2.0.0 strings in ascending order. Note that pre-release versions (e.g., `1.0.0-alpha`, `1.0.0-alpha.1`, `1.0.0-beta.2`) have LOWER precedence than the normal release (`1.0.0`), and numeric identifiers in pre-releases compare numerically (`alpha.2` < `alpha.10`). Build metadata (`+20130313`) must be ignored for precedence. Return ONLY valid Python code, no markdown fences.",
+    "test_code": "from solution import sort_semver\n\ndef test_semver_precedence():\n    raw = ['1.0.0', '1.0.0-beta.11', '1.0.0-beta.2', '1.0.0-alpha.1', '1.0.0-alpha', '0.9.9']\n    expected = ['0.9.9', '1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-beta.2', '1.0.0-beta.11', '1.0.0']\n    assert sort_semver(raw) == expected\n"
+  },
+  {
+    "id": "sql-window-sessionize",
+    "category": "Data / SQLite",
+    "prompt": "Write a Python function `sessionize_events(db_path: str) -> list[tuple[str, int, int]]` using built-in `sqlite3`. The table `events(user_id TEXT, ts INTEGER)` holds Unix timestamps in seconds. Group events per user into sessions where a gap > 1800 seconds starts a new session. Return `(user_id, session_id, event_count)` ordered by `user_id`, `session_id` (1-indexed per user). Return ONLY valid Python code, no markdown fences.",
+    "test_code": "import sqlite3, tempfile\nfrom solution import sessionize_events\n\ndef test_sessions():\n    with tempfile.NamedTemporaryFile() as f:\n        conn = sqlite3.connect(f.name)\n        conn.execute('CREATE TABLE events (user_id TEXT, ts INTEGER)')\n        conn.executemany('INSERT INTO events VALUES (?, ?)', [\n            ('u1', 1000), ('u1', 1500), ('u1', 4000), ('u1', 4200), ('u2', 500)\n        ])\n        conn.commit()\n        conn.close()\n        assert sessionize_events(f.name) == [('u1', 1, 2), ('u1', 2, 2), ('u2', 1, 1)]\n"
+  },
+  {
+    "id": "json-repair-extractor",
+    "category": "Structured Output",
+    "prompt": "Write a Python function `extract_json_objects(text: str) -> list[dict]` that extracts all valid top-level JSON objects embedded inside noisy LLM prose (which may include markdown fences, trailing text, or nested braces inside string values like `{\"msg\": \"hello } world\"}`). Ignore malformed JSON blocks without raising exceptions. Return ONLY valid Python code, no markdown fences.",
+    "test_code": "from solution import extract_json_objects\n\ndef test_nested_braces_in_strings():\n    blob = 'Sure! Here is the payload: {\"a\": 1, \"note\": \"tricky } brace { inside\"} and another {\"b\": [2, 3]} plus {bad json}.'\n    assert extract_json_objects(blob) == [{'a': 1, 'note': 'tricky } brace { inside'}, {'b': [2, 3]}]\n"
+  }
+]
